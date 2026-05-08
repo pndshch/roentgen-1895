@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>レントゲン 1895 — はじめての X せん</title>
+<meta name="description" content="1895年11月8日、ヴュルツブルク。Wilhelm Röntgenが偶然見つけた『見えない光』。スキャナーで物の中身を透視し、12月22日のあの一枚の写真へたどり着く3分の歴史ゲーム。Bilingual JP/EN.">
+<meta property="og:title" content="レントゲン 1895 / Röntgen 1895">
+<meta property="og:description" content="The light that first saw inside. A 3-min history game on Röntgen's 1895 discovery of X-rays.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0a0e10">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #050709;
+    font-family: 'Helvetica Neue', 'Hiragino Sans', 'Yu Gothic', Arial, sans-serif;
+    color: #cfe6df;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+#app {
+    position: fixed;
+    inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center;
+    justify-content: stretch;
+    background:
+        radial-gradient(ellipse at 50% 30%, #0d1f25 0%, #060a0d 60%, #020405 100%);
+}
+
+/* ── language toggle ── */
+.lang-toggle {
+    position: fixed; top: 12px; right: 12px;
+    z-index: 100;
+    display: flex; gap: 0;
+    background: rgba(0,0,0,0.45);
+    border: 1px solid #1d3a3a;
+    border-radius: 999px;
+    overflow: hidden;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+.lang-toggle button {
+    background: transparent; border: 0;
+    padding: 6px 12px;
+    color: #6a8a86; font: inherit;
+    cursor: pointer;
+}
+.lang-toggle button.active { background: #1c3d3a; color: #c9efe5; }
+
+/* ── HUD ── */
+.hud {
+    width: 100%; max-width: 520px;
+    padding: 14px 18px 4px;
+    display: flex; justify-content: space-between;
+    font-size: 11px; letter-spacing: 2px;
+    color: #6a8a86;
+    text-transform: uppercase;
+    font-family: 'Georgia', serif;
+}
+.hud .date { font-style: italic; }
+
+/* ── stage ── */
+.stage {
+    flex: 1;
+    width: 100%; max-width: 520px;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    padding: 8px;
+    overflow: hidden;
+}
+canvas#scene {
+    display: block;
+    background: #08111a;
+    border: 1px solid #133636;
+    border-radius: 6px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.55), inset 0 0 60px rgba(0,30,40,0.5);
+    cursor: none;
+    touch-action: none;
+}
+
+.scene-title {
+    position: absolute;
+    top: 18px; left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    font-family: 'Georgia', serif;
+    z-index: 4;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+.scene-title.shown { opacity: 1; }
+.scene-title .num {
+    font-size: 10px; color: #4d6e6c;
+    letter-spacing: 4px;
+}
+.scene-title .name {
+    font-size: 14px; color: #b8e0d6;
+    letter-spacing: 1px;
+    margin-top: 3px;
+    font-style: italic;
+}
+
+.progress {
+    position: absolute;
+    bottom: 14px; left: 50%; transform: translateX(-50%);
+    width: 70%; max-width: 280px; height: 3px;
+    background: rgba(60,90,90,0.25);
+    border-radius: 2px;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 4;
+}
+.progress .fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #65c5b8, #b8f0e6);
+    box-shadow: 0 0 8px rgba(120,220,200,0.6);
+    transition: width 0.18s linear;
+}
+
+/* ── instruction line ── */
+.hint {
+    position: absolute;
+    bottom: 28px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; color: #6a8a86;
+    letter-spacing: 1px;
+    text-align: center;
+    pointer-events: none;
+    z-index: 4;
+    transition: opacity 0.4s;
+    width: 90%;
+}
+.hint.hidden { opacity: 0; }
+
+/* ── modal cards (intro / fact / epilogue) ── */
+.modal {
+    position: fixed;
+    inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(2,4,5,0.78);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 50;
+    padding: 18px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease-out;
+}
+.modal.visible { opacity: 1; pointer-events: auto; }
+.modal .card {
+    max-width: 460px; width: 100%;
+    background: linear-gradient(180deg, #0c1e1f 0%, #08171a 100%);
+    border: 1px solid #1f4a48;
+    border-radius: 10px;
+    padding: 28px 24px 22px;
+    color: #cde8e0;
+    font-size: 14px; line-height: 1.7;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.04);
+    transform: translateY(12px);
+    transition: transform 0.35s cubic-bezier(0.2,0.8,0.2,1);
+}
+.modal.visible .card { transform: translateY(0); }
+.card .eyebrow {
+    font-size: 10px; color: #5d8a86;
+    letter-spacing: 4px; text-transform: uppercase;
+    font-family: 'Georgia', serif;
+    margin-bottom: 6px;
+}
+.card h2 {
+    font-size: 19px; color: #e0f4ec;
+    margin-bottom: 14px;
+    letter-spacing: 0.5px;
+    font-family: 'Georgia', serif;
+    font-weight: 500;
+}
+.card p { margin-bottom: 12px; }
+.card .quote {
+    font-style: italic;
+    color: #9ec9bf;
+    border-left: 2px solid #2a5e5b;
+    padding-left: 12px;
+    margin: 14px 0;
+}
+.card .source {
+    font-size: 11px; color: #5d8a86;
+    margin-top: 6px;
+}
+.card button {
+    margin-top: 14px;
+    background: #1f4a48;
+    color: #cdedde;
+    border: 1px solid #3a7a78;
+    padding: 10px 20px;
+    border-radius: 6px;
+    font: inherit; font-size: 13px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: background 0.18s, transform 0.12s;
+}
+.card button:active { transform: scale(0.97); }
+.card button:hover { background: #2a605d; }
+.card button.primary {
+    background: linear-gradient(180deg, #2a605d, #1c4845);
+    border-color: #4d9a96;
+}
+
+/* ── title intro ── */
+.title-screen {
+    position: fixed; inset: 0; z-index: 60;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    background:
+        radial-gradient(ellipse at 50% 35%, #0a3c46 0%, #051418 50%, #020405 100%);
+    transition: opacity 0.6s, transform 0.6s;
+}
+.title-screen.gone { opacity: 0; pointer-events: none; transform: scale(1.04); }
+.title-screen .small {
+    font-size: 11px; color: #5d8a86;
+    letter-spacing: 5px;
+    margin-bottom: 18px;
+    font-family: 'Georgia', serif;
+}
+.title-screen h1 {
+    font-size: 38px; color: #d8eee5;
+    letter-spacing: 1px;
+    font-family: 'Georgia', serif;
+    font-weight: 400;
+    margin-bottom: 4px;
+}
+.title-screen h1 .year {
+    font-style: italic;
+    color: #6cb5a8;
+}
+.title-screen .sub {
+    font-size: 13px; color: #8eb4ad;
+    margin-top: 16px;
+    margin-bottom: 28px;
+    max-width: 320px;
+    line-height: 1.6;
+    padding: 0 20px;
+}
+.title-screen .tube {
+    width: 88px; height: 88px;
+    margin: 18px auto 22px;
+    position: relative;
+}
+.title-screen .tube svg { width: 100%; height: 100%; }
+.title-screen .glow {
+    animation: tubeglow 2.4s ease-in-out infinite;
+}
+@keyframes tubeglow {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.95; }
+}
+.title-screen button {
+    background: transparent;
+    border: 1px solid #4d9a96;
+    color: #cdedde;
+    padding: 12px 26px;
+    border-radius: 999px;
+    font: inherit; font-size: 13px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.12s;
+}
+.title-screen button:hover { background: rgba(60,140,135,0.18); }
+.title-screen button:active { transform: scale(0.97); }
+.title-screen .credit {
+    margin-top: 28px;
+    font-size: 10px; color: #4d6e6c;
+    letter-spacing: 2px;
+}
+
+/* ── final scene aesthetic ── */
+.stage.final canvas#scene {
+    background: #efeae0;
+    border-color: #6a5c45;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4), inset 0 0 30px rgba(60,40,20,0.2);
+}
+.stage.final .scene-title .num,
+.stage.final .scene-title .name { color: #2a1f12; }
+.stage.final .progress { background: rgba(40,30,15,0.2); }
+.stage.final .progress .fill {
+    background: linear-gradient(90deg, #6a5c45, #2a1f12);
+    box-shadow: 0 0 6px rgba(40,30,15,0.4);
+}
+.stage.final .hint { color: #5a4a30; }
+
+@media (max-width: 380px) {
+    .title-screen h1 { font-size: 30px; }
+    .card h2 { font-size: 17px; }
+    .card { padding: 22px 18px 18px; font-size: 13px; }
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+    <div class="lang-toggle" role="tablist">
+        <button data-lang="ja" class="active">日本語</button>
+        <button data-lang="en">EN</button>
+    </div>
+
+    <div class="hud">
+        <span class="date" data-i18n="dateLine">1895・11・08 — Würzburg</span>
+    </div>
+
+    <div class="stage" id="stage">
+        <div class="scene-title">
+            <div class="num" data-i18n="sceneNum">SCAN 1 / 6</div>
+            <div class="name" data-i18n-dynamic="sceneName">— wooden box —</div>
+        </div>
+        <canvas id="scene" width="600" height="600"></canvas>
+        <div class="progress"><div class="fill" id="progress-fill"></div></div>
+        <div class="hint" id="hint" data-i18n="hintScan">画面の上で 指を ゆっくり うごかして — 中身が 見える</div>
+    </div>
+</div>
+
+<!-- title screen -->
+<div class="title-screen" id="title">
+    <div class="small" data-i18n="titleSmall">1895・11・08 — WÜRZBURG</div>
+    <h1>レントゲン <span class="year">1895</span></h1>
+    <div class="tube">
+        <svg viewBox="0 0 100 100">
+            <defs>
+                <radialGradient id="tubeg" cx="0.5" cy="0.5" r="0.5">
+                    <stop offset="0%" stop-color="#a3f7e6" stop-opacity="1"/>
+                    <stop offset="60%" stop-color="#48b39c" stop-opacity="0.4"/>
+                    <stop offset="100%" stop-color="#0a3c46" stop-opacity="0"/>
+                </radialGradient>
+            </defs>
+            <ellipse cx="50" cy="50" rx="32" ry="14" fill="none" stroke="#5da89a" stroke-width="1.2" opacity="0.7"/>
+            <ellipse cx="50" cy="50" rx="32" ry="14" fill="url(#tubeg)" class="glow"/>
+            <circle cx="22" cy="50" r="3" fill="#3a6a64"/>
+            <circle cx="78" cy="50" r="3" fill="#3a6a64"/>
+            <line x1="14" y1="50" x2="22" y2="50" stroke="#3a6a64" stroke-width="1.5"/>
+            <line x1="78" y1="50" x2="86" y2="50" stroke="#3a6a64" stroke-width="1.5"/>
+        </svg>
+    </div>
+    <div class="sub" data-i18n="titleSub">『おかしい — 黒い厚紙で 覆っているのに、 むこうの 蛍光板が 光っている』</div>
+    <button id="start-btn" data-i18n="startBtn">はじめる</button>
+    <div class="credit" data-i18n="credit">PINDA LAB</div>
+</div>
+
+<!-- intro modal -->
+<div class="modal" id="intro-modal">
+    <div class="card">
+        <div class="eyebrow" data-i18n="introEyebrow">序章 · PROLOGUE</div>
+        <h2 data-i18n="introTitle">見えない光の発見</h2>
+        <p data-i18n="introBody1">1895年11月8日の夕方、 ドイツ・ヴュルツブルク大学の暗室で、 ヴィルヘルム・レントゲンは 真空管(クルックス管)の実験を していた。</p>
+        <p data-i18n="introBody2">管を 黒い 厚紙で 完全に 覆っていたのに —— 部屋の むこうに 置いてあった 蛍光板が、 ぼんやりと 光っていた。 何かが 厚紙を すりぬけて いる。</p>
+        <p data-i18n="introBody3">それから 6週間、 レントゲンは 研究室に 寝泊まりして 試した。 紙、 木、 本、 金属、 そして 自分の 手 ——「見えない光」 は ほとんどのものを 通りぬけ、 骨だけを 影として 残した。</p>
+        <p data-i18n="introBody4">正体は わからない。 だから 数学の 未知数 「X」を とって、 彼は それを 「Xせん」と 名づけた。</p>
+        <button class="primary" id="intro-next" data-i18n="introNextBtn">研究室に 入る</button>
+    </div>
+</div>
+
+<!-- fact modal -->
+<div class="modal" id="fact-modal">
+    <div class="card">
+        <div class="eyebrow" data-i18n="factEyebrow">知ってた？ · DID YOU KNOW</div>
+        <h2 id="fact-title">—</h2>
+        <p id="fact-body">—</p>
+        <button class="primary" id="fact-next" data-i18n="factNextBtn">次のスキャンへ</button>
+    </div>
+</div>
+
+<!-- epilogue modal -->
+<div class="modal" id="end-modal">
+    <div class="card">
+        <div class="eyebrow" data-i18n="endEyebrow">終章 · EPILOGUE</div>
+        <h2 data-i18n="endTitle">『私は 自分の 死を 見た』</h2>
+        <p class="quote" data-i18n="endQuote">「Ich habe meinen Tod gesehen!」 — アンナ・ベルタ・ルートヴィヒ・レントゲン、 1895年12月22日、 自分の 手の 写真を 見て。</p>
+        <p data-i18n="endBody1">12月28日、 レントゲンは 論文 「新種の 放射線について」 を 発表。 数週間で 世界中の 物理学者が 追試に 成功し、 翌年には すでに 病院で 骨折の 診断に 使われ始めた。</p>
+        <p data-i18n="endBody2">1901年、 第1回 ノーベル物理学賞。 彼は 賞金を ヴュルツブルク大学に 寄付し、 X線の 特許を 取らなかった ——「人類のもの だ」 として。</p>
+        <p data-i18n="endBody3">いま、 きみの 体の 中を 撮るレントゲン写真も、 空港の 手荷物検査も、 名画の 修復前 調査も、 ぜんぶ あの 1895年11月の 夜から 始まった。</p>
+        <button class="primary" id="end-replay" data-i18n="endReplayBtn">もう一度</button>
+    </div>
+</div>
+
+<script>
+'use strict';
+
+// ─────────────────── i18n ───────────────────
+const I18N = {
+    ja: {
+        dateLine: '1895・11・08 — ヴュルツブルク',
+        counterLine: 'スキャン {n} / 6',
+        sceneNum: 'SCAN {n} / 6',
+        hintScan: '画面の 上で 指を ゆっくり うごかして — 中身が 見える',
+        hintNext: 'タップで 次へ →',
+        titleSmall: '1895・11・08 — WÜRZBURG',
+        titleSub: '『おかしい — 黒い厚紙で 覆っているのに、 むこうの 蛍光板が 光っている』',
+        startBtn: 'はじめる',
+        credit: 'PINDA LAB',
+        introEyebrow: '序章 · PROLOGUE',
+        introTitle: '見えない光の 発見',
+        introBody1: '1895年11月8日の 夕方、 ドイツ・ヴュルツブルク大学の 暗室で、 ヴィルヘルム・レントゲンは 真空管 (クルックス管) の 実験を していた。',
+        introBody2: '管を 黒い 厚紙で 完全に 覆っていたのに —— 部屋の むこうに 置いてあった 蛍光板が、 ぼんやりと 光っていた。 何かが 厚紙を すりぬけて いる。',
+        introBody3: 'それから 6週間、 彼は 研究室に 寝泊まりして 試した。 紙、 木、 本、 金属、 そして 自分の 手 ——「見えない光」 は ほとんどのものを 通りぬけ、 骨だけを 影として 残した。',
+        introBody4: '正体は わからない。 だから 数学の 未知数 「X」を とって、 彼は それを 「Xせん」と 名づけた。',
+        introNextBtn: '研究室に 入る',
+        factEyebrow: '知ってた？ · DID YOU KNOW',
+        factNextBtn: '次のスキャンへ',
+        endEyebrow: '終章 · EPILOGUE',
+        endTitle: '『私は 自分の 死を 見た』',
+        endQuote: '「Ich habe meinen Tod gesehen!」 — アンナ・ベルタ・ルートヴィヒ・レントゲン、 1895年12月22日、 自分の 手の 写真を 見て。',
+        endBody1: '12月28日、 レントゲンは 論文 「新種の 放射線について」 を 発表。 数週間で 世界中の 物理学者が 追試に 成功し、 翌年には すでに 病院で 骨折の 診断に 使われ始めた。',
+        endBody2: '1901年、 第1回 ノーベル物理学賞。 彼は 賞金を 大学に 寄付し、 X線の 特許を 取らなかった ——「人類のものだ」 として。',
+        endBody3: 'いま、 きみの 体の 中を 撮る 写真も、 空港の 手荷物検査も、 名画の 修復前 調査も、 ぜんぶ あの 1895年11月の 夜から 始まった。',
+        endReplayBtn: 'もう一度',
+        // scenes
+        sn1: '木箱',
+        sn2: '革のさいふ',
+        sn3: 'とじた本',
+        sn4: 'おもちゃの船',
+        sn5: '南京錠',
+        sn6: 'アンナの手 — 1895年12月22日',
+        // facts
+        ft1t: 'Xせんは 厚紙を すりぬけた',
+        ft1b: '木は 軽い 元素 (主に 炭素) で できているので、 Xせんは よく 通る。 だから 木箱の中の スパナや 釘の 影が はっきり 見える。 レントゲンが 最初に おどろいたのも、 これだった ——「黒い厚紙の むこうから 光が もれている」。',
+        ft2t: '金属は 影を 残す',
+        ft2b: '原子番号が 大きい元素ほど Xせんを よく 吸収する。 銅や 鉄の 硬貨は はっきり 黒く うつる。 1895年から 数週間で、 ハンブルクの 警察は すでに 「弾丸の 位置を 探す」ために X線を 使い始めていた。',
+        ft3t: '紙は 透明だった',
+        ft3b: '本の 表紙を 開かなくても、 ページの あいだに はさまった 鍵が 見える。 紙は ほぼ 透明。 1896年、 ロシアの 税関員は 封蝋を 切らずに 封筒の 中身を 確認するために X線装置を 試した。',
+        ft4t: '鉛だけが Xせんを 完全に 止める',
+        ft4b: '鉛 (原子番号82) は とても 重く、 電子の 雲が 厚いので Xせんを ほぼ すべて 吸収する。 だから 病院の レントゲン室は 鉛入りの 壁、 撮影者は 鉛の エプロンを する。 おもちゃの 中の 黒い 影は、 隠された 鉛の おもり。',
+        ft5t: '中の 仕組みが 見える',
+        ft5b: '南京錠を 壊さなくても、 中の タンブラー (鍵の 山に かみあう ピン) が ぜんぶ 見える。 これが Xせんの 最大の 衝撃 ——「見えなかったものが、 見える」。 のちに 美術館は 名画の 下に かくれた 別の 絵を 見つけ、 考古学者は ミイラを ほどかずに 中身を 調べた。',
+        ft6t: '世界を 変えた 一枚',
+        ft6b: '1895年12月22日、 レントゲンは 妻 アンナ・ベルタを 暗室に 呼び、 15分間 手を ガラス板の 上に のせさせた。 現像された 写真には、 結婚指輪と、 4本の 中手骨と、 手根骨が 写っていた。 アンナは 一目見て こう 言った —— 「私は 自分の 死を 見た」。'
+    },
+    en: {
+        dateLine: '08·11·1895 — WÜRZBURG',
+        counterLine: 'SCAN {n} / 6',
+        sceneNum: 'SCAN {n} / 6',
+        hintScan: 'Move your finger slowly over the scene — the inside appears',
+        hintNext: 'Tap to continue →',
+        titleSmall: '08·11·1895 — WÜRZBURG',
+        titleSub: '"Strange — the tube is wrapped in black cardboard, yet the screen across the room is glowing."',
+        startBtn: 'BEGIN',
+        credit: 'PINDA LAB',
+        introEyebrow: 'PROLOGUE',
+        introTitle: 'The Invisible Light',
+        introBody1: 'On the evening of November 8, 1895, in a darkened room at the University of Würzburg, Wilhelm Conrad Röntgen was experimenting with a Crookes tube — a sealed glass tube of low-pressure gas through which an electric current was passed.',
+        introBody2: 'He had wrapped the tube completely in black cardboard. And yet — across the room, a fluorescent screen kept faintly glowing. Something was passing through the cardboard.',
+        introBody3: 'For the next six weeks, he slept in his lab. He tested paper, wood, books, metal, and finally his own hand. The "invisible light" passed through nearly everything — leaving only bone behind, as a shadow.',
+        introBody4: 'He could not say what it was. So he called it, after the algebraic symbol for an unknown: X-rays.',
+        introNextBtn: 'Enter the lab',
+        factEyebrow: 'DID YOU KNOW',
+        factNextBtn: 'Next scan',
+        endEyebrow: 'EPILOGUE',
+        endTitle: '"I have seen my own death."',
+        endQuote: '"Ich habe meinen Tod gesehen!" — Anna Bertha Ludwig Röntgen, on seeing the X-ray of her own hand, December 22, 1895.',
+        endBody1: 'On December 28, Röntgen published "On a New Kind of Rays." Within weeks, physicists worldwide reproduced it. Within a year, hospitals were diagnosing broken bones with X-rays.',
+        endBody2: 'In 1901 he received the first Nobel Prize in Physics. He donated the prize money to his university and refused to patent X-rays — "they belong to humanity."',
+        endBody3: 'Every chest X-ray, every airport scanner, every conservator looking beneath a Rembrandt — all of it begins in that one Würzburg evening, November 1895.',
+        endReplayBtn: 'AGAIN',
+        sn1: 'Wooden Box',
+        sn2: 'Leather Wallet',
+        sn3: 'Closed Book',
+        sn4: 'Toy Ship',
+        sn5: 'Padlock',
+        sn6: "Anna's Hand — Dec 22, 1895",
+        ft1t: 'X-rays passed through cardboard',
+        ft1b: "Wood is made of light elements — mostly carbon — so X-rays pass through it easily. That's why you see the wrench and nails inside the wooden box clearly. Röntgen's first shock was exactly this: light leaking from behind black cardboard.",
+        ft2t: 'Metals leave shadows',
+        ft2b: 'The heavier the element, the more X-rays it absorbs. Copper and iron coins show as crisp dark shapes. Within weeks of the discovery, Hamburg police were already using X-rays to locate bullets in patients.',
+        ft3t: 'Paper was transparent',
+        ft3b: 'You can see the key tucked between the pages without opening the book. Paper is nearly invisible to X-rays. In 1896, Russian customs experimented with X-raying sealed envelopes without breaking the wax seal.',
+        ft4t: 'Only lead truly stops X-rays',
+        ft4b: 'Lead (atomic number 82) is dense with thick electron clouds — it absorbs almost all X-rays. That is why hospital X-ray rooms have lead-lined walls and technicians wear lead aprons. The dark shape hidden in the toy ship is a lead sinker.',
+        ft5t: 'You can see how things work inside',
+        ft5b: 'Without breaking the lock, you see all the tumblers — the pins that match the key\'s teeth. This was the deepest shock of X-rays: the unseen made visible. Later, museums would find paintings hidden under paintings, and archaeologists would scan mummies without unwrapping them.',
+        ft6t: 'The image that changed the world',
+        ft6b: 'On December 22, 1895, Röntgen asked his wife Anna Bertha to hold her hand on a glass plate for fifteen minutes. The developed image showed her wedding ring, four metacarpals, and the bones of her wrist. She looked at it and said, "I have seen my own death."'
+    }
+};
+
+let lang = localStorage.getItem('roentgen-lang') || (navigator.language?.startsWith('en') ? 'en' : 'ja');
+
+function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.dataset.i18n;
+        if (I18N[lang][k] !== undefined) el.textContent = I18N[lang][k];
+    });
+    document.querySelectorAll('.lang-toggle button').forEach(b => {
+        b.classList.toggle('active', b.dataset.lang === lang);
+    });
+    // dynamic header
+    updateHud();
+    // re-render scene name if mid-game
+    if (current >= 0 && current < SCENES.length) updateSceneTitle();
+}
+
+document.querySelectorAll('.lang-toggle button').forEach(b => {
+    b.addEventListener('click', () => {
+        lang = b.dataset.lang;
+        localStorage.setItem('roentgen-lang', lang);
+        applyLang();
+    });
+});
+
+// ─────────────────── Scene definitions ───────────────────
+//
+// Each scene paints onto an offscreen canvas in two passes:
+//   visible(ctx) : how the object looks under normal light
+//   xray(ctx)    : how it looks through X-rays
+// Materials follow real physics:
+//   - bone: bright white (high contrast)
+//   - lead/dense metal: solid black (full block)
+//   - light metal: dark grey
+//   - wood/paper/cloth: very faint outline
+//   - skin: nearly invisible
+//
+// Coordinate system inside each paint call: (0,0)..(W,H) = full canvas.
+
+const SCENES = [
+    // 1. WOODEN BOX
+    {
+        nameKey: 'sn1',
+        factT: 'ft1t', factB: 'ft1b',
+        bg: '#0a141d',
+        visible(ctx, W, H) {
+            // wooden box on a table
+            ctx.fillStyle = '#1a2530';
+            ctx.fillRect(0, H*0.78, W, H*0.22);  // table
+
+            // box body
+            const bx = W*0.18, by = H*0.30, bw = W*0.64, bh = H*0.48;
+            const grad = ctx.createLinearGradient(bx, by, bx, by+bh);
+            grad.addColorStop(0, '#b8895a');
+            grad.addColorStop(0.5, '#8c5e34');
+            grad.addColorStop(1, '#5a3a1c');
+            ctx.fillStyle = grad;
+            ctx.fillRect(bx, by, bw, bh);
+            // wood grain
+            ctx.strokeStyle = 'rgba(70,40,15,0.5)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 8; i++) {
+                ctx.beginPath();
+                ctx.moveTo(bx, by + (i+1)*bh/9);
+                ctx.bezierCurveTo(bx+bw*0.3, by+(i+1)*bh/9-3, bx+bw*0.7, by+(i+1)*bh/9+3, bx+bw, by+(i+1)*bh/9);
+                ctx.stroke();
+            }
+            // planks
+            ctx.strokeStyle = 'rgba(40,20,5,0.7)';
+            ctx.lineWidth = 2;
+            for (let i = 1; i < 4; i++) {
+                ctx.beginPath();
+                ctx.moveTo(bx + i*bw/4, by);
+                ctx.lineTo(bx + i*bw/4, by+bh);
+                ctx.stroke();
+            }
+            // top edge / lid
+            ctx.fillStyle = '#3a2410';
+            ctx.fillRect(bx-4, by-6, bw+8, 8);
+            // metal corners
+            ctx.fillStyle = '#3a3530';
+            ctx.fillRect(bx-4, by-6, 14, 14);
+            ctx.fillRect(bx+bw-10, by-6, 14, 14);
+            ctx.fillRect(bx-4, by+bh-8, 14, 12);
+            ctx.fillRect(bx+bw-10, by+bh-8, 14, 12);
+            // lock plate
+            ctx.fillStyle = '#5a5048';
+            ctx.fillRect(W/2 - 18, by + bh/2 - 14, 36, 28);
+            ctx.fillStyle = '#1a1410';
+            ctx.beginPath();
+            ctx.arc(W/2, by + bh/2, 4, 0, Math.PI*2);
+            ctx.fill();
+            // shadow under
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.beginPath();
+            ctx.ellipse(W/2, by+bh+10, bw*0.55, 8, 0, 0, Math.PI*2);
+            ctx.fill();
+        },
+        xray(ctx, W, H) {
+            // x-ray "film" background (dark blue-grey)
+            ctx.fillStyle = '#101a26';
+            ctx.fillRect(0, 0, W, H);
+
+            const bx = W*0.18, by = H*0.30, bw = W*0.64, bh = H*0.48;
+            // wood box: very faint outline
+            ctx.strokeStyle = 'rgba(180,200,210,0.18)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(bx, by, bw, bh);
+            // metal corners: dense
+            ctx.fillStyle = 'rgba(20,30,40,0.95)';
+            ctx.fillRect(bx-4, by-6, 14, 14);
+            ctx.fillRect(bx+bw-10, by-6, 14, 14);
+            ctx.fillRect(bx-4, by+bh-8, 14, 12);
+            ctx.fillRect(bx+bw-10, by+bh-8, 14, 12);
+            // lock plate
+            ctx.fillStyle = 'rgba(30,40,50,0.95)';
+            ctx.fillRect(W/2 - 18, by + bh/2 - 14, 36, 28);
+
+            // CONTENTS — wrench, nails, bolt
+            // wrench
+            ctx.save();
+            ctx.translate(W*0.40, H*0.55);
+            ctx.rotate(-0.3);
+            ctx.fillStyle = 'rgba(20,30,40,0.94)';
+            // shaft
+            roundedRect(ctx, -8, -50, 16, 90, 4);
+            ctx.fill();
+            // open jaw
+            ctx.beginPath();
+            ctx.arc(0, -52, 16, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = '#101a26';
+            ctx.beginPath();
+            ctx.arc(0, -52, 8, 0.3, Math.PI - 0.3);
+            ctx.lineTo(-8, -36);
+            ctx.lineTo(8, -36);
+            ctx.closePath();
+            ctx.fill();
+            // closed jaw
+            ctx.fillStyle = 'rgba(20,30,40,0.94)';
+            ctx.beginPath();
+            ctx.arc(0, 42, 14, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = '#101a26';
+            ctx.fillRect(-3, 35, 6, 14);
+            ctx.restore();
+
+            // nails
+            ctx.fillStyle = 'rgba(25,35,45,0.95)';
+            for (let i = 0; i < 5; i++) {
+                const nx = W*0.58 + (i%3)*16;
+                const ny = H*0.45 + Math.floor(i/3)*40 + (i%2)*8;
+                ctx.save();
+                ctx.translate(nx, ny);
+                ctx.rotate((i*0.7));
+                roundedRect(ctx, -2, -28, 4, 56, 1);
+                ctx.fill();
+                // head
+                ctx.beginPath();
+                ctx.arc(0, -28, 5, 0, Math.PI*2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // bolt
+            ctx.save();
+            ctx.translate(W*0.30, H*0.42);
+            ctx.rotate(0.6);
+            ctx.fillStyle = 'rgba(22,32,42,0.95)';
+            // hex head
+            const r = 12;
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                const a = i*Math.PI/3;
+                const x = Math.cos(a)*r, y = Math.sin(a)*r;
+                if (i===0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            ctx.fill();
+            // shaft + threads
+            roundedRect(ctx, -4, 0, 8, 36, 1);
+            ctx.fill();
+            ctx.strokeStyle = '#101a26';
+            ctx.lineWidth = 1.2;
+            for (let i = 0; i < 6; i++) {
+                ctx.beginPath();
+                ctx.moveTo(-4, 6+i*5);
+                ctx.lineTo(4, 6+i*5);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+    },
+
+    // 2. WALLET
+    {
+        nameKey: 'sn2',
+        factT: 'ft2t', factB: 'ft2b',
+        bg: '#0a141d',
+        visible(ctx, W, H) {
+            // table
+            ctx.fillStyle = '#1a2530';
+            ctx.fillRect(0, H*0.72, W, H*0.28);
+            // wallet body
+            const wx = W*0.16, wy = H*0.24, ww = W*0.68, wh = H*0.50;
+            // shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.beginPath();
+            ctx.ellipse(W/2, wy+wh+8, ww*0.55, 10, 0, 0, Math.PI*2);
+            ctx.fill();
+            // leather
+            const grad = ctx.createLinearGradient(wx, wy, wx, wy+wh);
+            grad.addColorStop(0, '#5a2818');
+            grad.addColorStop(0.5, '#3a1808');
+            grad.addColorStop(1, '#1f0c04');
+            ctx.fillStyle = grad;
+            roundedRect(ctx, wx, wy, ww, wh, 14);
+            ctx.fill();
+            // fold line
+            ctx.strokeStyle = 'rgba(15,5,2,0.7)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(wx, wy+wh/2);
+            ctx.lineTo(wx+ww, wy+wh/2);
+            ctx.stroke();
+            // stitching
+            ctx.strokeStyle = '#7a4828';
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([3, 3]);
+            ctx.strokeRect(wx+6, wy+6, ww-12, wh-12);
+            ctx.setLineDash([]);
+            // texture
+            ctx.fillStyle = 'rgba(80,40,20,0.18)';
+            for (let i = 0; i < 80; i++) {
+                ctx.fillRect(wx + Math.random()*ww, wy + Math.random()*wh, 1, 1);
+            }
+            // clasp
+            ctx.fillStyle = '#a07840';
+            ctx.fillRect(W/2-10, wy + wh/2 - 4, 20, 8);
+            ctx.fillStyle = '#3a2810';
+            ctx.fillRect(W/2-3, wy + wh/2 - 2, 6, 4);
+        },
+        xray(ctx, W, H) {
+            ctx.fillStyle = '#101a26';
+            ctx.fillRect(0, 0, W, H);
+            const wx = W*0.16, wy = H*0.24, ww = W*0.68, wh = H*0.50;
+            // leather: faint outline
+            ctx.strokeStyle = 'rgba(190,210,220,0.15)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            roundedRect(ctx, wx, wy, ww, wh, 14);
+            ctx.stroke();
+            // clasp: medium dense
+            ctx.fillStyle = 'rgba(40,55,70,0.92)';
+            ctx.fillRect(W/2-10, wy + wh/2 - 4, 20, 8);
+
+            // CONTENTS — coins
+            const coins = [
+                {x: W*0.32, y: H*0.40, r: 22, label: '50'},
+                {x: W*0.50, y: H*0.36, r: 20, label: '10'},
+                {x: W*0.66, y: H*0.42, r: 24, label: '5'},
+                {x: W*0.40, y: H*0.58, r: 22, label: '50'},
+                {x: W*0.60, y: H*0.62, r: 18, label: '1'},
+            ];
+            for (const c of coins) {
+                ctx.fillStyle = 'rgba(15,22,30,0.96)';
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, c.r, 0, Math.PI*2);
+                ctx.fill();
+                // ring detail
+                ctx.strokeStyle = 'rgba(80,100,120,0.5)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, c.r-3, 0, Math.PI*2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, c.r-7, 0, Math.PI*2);
+                ctx.stroke();
+            }
+            // key
+            ctx.save();
+            ctx.translate(W*0.78, H*0.55);
+            ctx.rotate(0.7);
+            ctx.fillStyle = 'rgba(20,30,40,0.95)';
+            // bow (round head)
+            ctx.beginPath();
+            ctx.arc(0, -32, 14, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = '#101a26';
+            ctx.beginPath();
+            ctx.arc(0, -32, 6, 0, Math.PI*2);
+            ctx.fill();
+            // shaft
+            ctx.fillStyle = 'rgba(20,30,40,0.95)';
+            roundedRect(ctx, -3, -18, 6, 50, 1);
+            ctx.fill();
+            // teeth
+            ctx.fillRect(-3, 22, 10, 4);
+            ctx.fillRect(-3, 14, 8, 3);
+            ctx.fillRect(-3, 6, 6, 3);
+            ctx.restore();
+        }
+    },
+
+    // 3. CLOSED BOOK
+    {
+        nameKey: 'sn3',
+        factT: 'ft3t', factB: 'ft3b',
+        bg: '#0a141d',
+        visible(ctx, W, H) {
+            // table
+            ctx.fillStyle = '#1a2530';
+            ctx.fillRect(0, H*0.74, W, H*0.26);
+            // shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.beginPath();
+            ctx.ellipse(W/2, H*0.74, W*0.34, 10, 0, 0, Math.PI*2);
+            ctx.fill();
+            // book body (slightly tilted, 3D)
+            ctx.save();
+            ctx.translate(W/2, H/2);
+            ctx.rotate(-0.05);
+            // pages stack (right edge)
+            ctx.fillStyle = '#e8dfc8';
+            ctx.fillRect(-W*0.30, -H*0.28, W*0.60, H*0.56);
+            // page lines
+            ctx.strokeStyle = '#b8a980';
+            ctx.lineWidth = 0.5;
+            for (let i = 0; i < 30; i++) {
+                ctx.beginPath();
+                ctx.moveTo(W*0.30 - 0.2, -H*0.28 + i*(H*0.56/30));
+                ctx.lineTo(W*0.30 - 0.2, -H*0.28 + i*(H*0.56/30) + 0.3);
+                ctx.stroke();
+            }
+            // cover (slightly larger, dark green)
+            const cgrad = ctx.createLinearGradient(0, -H*0.30, 0, H*0.30);
+            cgrad.addColorStop(0, '#3a5a45');
+            cgrad.addColorStop(1, '#1a3225');
+            ctx.fillStyle = cgrad;
+            ctx.fillRect(-W*0.32, -H*0.30, W*0.64, H*0.60);
+            // pages visible at edge
+            ctx.fillStyle = '#dcd2b8';
+            for (let i = 0; i < 8; i++) {
+                ctx.fillRect(W*0.305, -H*0.28 + i*(H*0.56/8), W*0.012, H*0.56/8 - 1);
+            }
+            // spine ornament
+            ctx.strokeStyle = '#a08840';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(-W*0.30, -H*0.28, W*0.60, H*0.56);
+            // title
+            ctx.fillStyle = '#a08840';
+            ctx.font = 'italic 18px Georgia';
+            ctx.textAlign = 'center';
+            ctx.fillText('PHYSIK', 0, -H*0.10);
+            ctx.font = 'italic 11px Georgia';
+            ctx.fillText('— W. C. Röntgen —', 0, -H*0.04);
+            // small ornament line
+            ctx.beginPath();
+            ctx.moveTo(-30, 0);
+            ctx.lineTo(30, 0);
+            ctx.stroke();
+            ctx.restore();
+        },
+        xray(ctx, W, H) {
+            ctx.fillStyle = '#101a26';
+            ctx.fillRect(0, 0, W, H);
+            // book outline (faint)
+            ctx.save();
+            ctx.translate(W/2, H/2);
+            ctx.rotate(-0.05);
+            ctx.strokeStyle = 'rgba(190,210,220,0.18)';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(-W*0.32, -H*0.30, W*0.64, H*0.60);
+            // pages — barely visible (lots of layers integrate)
+            ctx.fillStyle = 'rgba(190,210,220,0.06)';
+            ctx.fillRect(-W*0.30, -H*0.28, W*0.60, H*0.56);
+
+            // hidden inside: a small key, a pressed flower silhouette, a paper knife
+            // pressed flower (low density - shows as faint pattern)
+            ctx.save();
+            ctx.translate(-W*0.10, -H*0.05);
+            ctx.fillStyle = 'rgba(180,200,210,0.18)';
+            for (let i = 0; i < 6; i++) {
+                ctx.save();
+                ctx.rotate(i*Math.PI/3);
+                ctx.beginPath();
+                ctx.ellipse(0, -16, 6, 14, 0, 0, Math.PI*2);
+                ctx.fill();
+                ctx.restore();
+            }
+            ctx.fillStyle = 'rgba(60,80,90,0.5)';
+            ctx.beginPath();
+            ctx.arc(0, 0, 5, 0, Math.PI*2);
+            ctx.fill();
+            // stem
+            ctx.strokeStyle = 'rgba(160,180,190,0.18)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(0, 6);
+            ctx.lineTo(2, 50);
+            ctx.stroke();
+            ctx.restore();
+
+            // small key
+            ctx.save();
+            ctx.translate(W*0.10, H*0.05);
+            ctx.rotate(-0.4);
+            ctx.fillStyle = 'rgba(20,30,40,0.95)';
+            // bow ornate
+            ctx.beginPath();
+            ctx.arc(0, -28, 12, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = '#101a26';
+            // four-leaf clover style hole
+            ctx.beginPath();
+            ctx.arc(0, -32, 4, 0, Math.PI*2);
+            ctx.arc(0, -24, 4, 0, Math.PI*2);
+            ctx.arc(-4, -28, 4, 0, Math.PI*2);
+            ctx.arc(4, -28, 4, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(20,30,40,0.95)';
+            roundedRect(ctx, -2, -16, 4, 38, 1);
+            ctx.fill();
+            ctx.fillRect(-2, 16, 8, 3);
+            ctx.fillRect(-2, 11, 6, 3);
+            ctx.restore();
+
+            // paper knife (dagger-shaped, less dense than key)
+            ctx.save();
+            ctx.translate(W*0.05, H*0.18);
+            ctx.rotate(0.4);
+            ctx.fillStyle = 'rgba(45,60,75,0.85)';
+            // blade
+            ctx.beginPath();
+            ctx.moveTo(0, -50);
+            ctx.lineTo(-5, 0);
+            ctx.lineTo(5, 0);
+            ctx.closePath();
+            ctx.fill();
+            // hilt
+            ctx.fillStyle = 'rgba(35,48,60,0.92)';
+            ctx.fillRect(-7, 0, 14, 4);
+            ctx.fillRect(-3, 4, 6, 18);
+            ctx.fillStyle = 'rgba(40,55,70,0.92)';
+            ctx.beginPath();
+            ctx.arc(0, 26, 5, 0, Math.PI*2);
+            ctx.fill();
+            ctx.restore();
+            ctx.restore();
+        }
+    },
+
+    // 4. TOY SHIP (with hidden lead sinker)
+    {
+        nameKey: 'sn4',
+        factT: 'ft4t', factB: 'ft4b',
+        bg: '#0a141d',
+        visible(ctx, W, H) {
+            // wave / table
+            ctx.fillStyle = '#1a2530';
+            ctx.fillRect(0, H*0.78, W, H*0.22);
+            // shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.beginPath();
+            ctx.ellipse(W/2, H*0.78, W*0.30, 7, 0, 0, Math.PI*2);
+            ctx.fill();
+
+            // hull
+            ctx.save();
+            ctx.translate(W/2, H*0.62);
+            // hull bottom
+            const hullGrad = ctx.createLinearGradient(0, -10, 0, 60);
+            hullGrad.addColorStop(0, '#a83c2a');
+            hullGrad.addColorStop(1, '#5a1a10');
+            ctx.fillStyle = hullGrad;
+            ctx.beginPath();
+            ctx.moveTo(-W*0.30, -10);
+            ctx.lineTo(W*0.30, -10);
+            ctx.lineTo(W*0.22, 50);
+            ctx.lineTo(-W*0.22, 50);
+            ctx.closePath();
+            ctx.fill();
+            // wood deck top
+            ctx.fillStyle = '#c08850';
+            ctx.fillRect(-W*0.30, -16, W*0.60, 8);
+            // plank lines
+            ctx.strokeStyle = '#5a3818';
+            ctx.lineWidth = 1;
+            for (let i = -5; i <= 5; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i*W*0.06, -16);
+                ctx.lineTo(i*W*0.06, -8);
+                ctx.stroke();
+            }
+            // mast
+            ctx.fillStyle = '#7a5028';
+            ctx.fillRect(-3, -130, 6, 120);
+            // sail (white)
+            ctx.fillStyle = '#f0e8d8';
+            ctx.beginPath();
+            ctx.moveTo(0, -130);
+            ctx.lineTo(60, -100);
+            ctx.lineTo(50, -50);
+            ctx.lineTo(0, -30);
+            ctx.closePath();
+            ctx.fill();
+            // sail stripes
+            ctx.strokeStyle = '#a83c2a';
+            ctx.lineWidth = 5;
+            for (let i = 0; i < 3; i++) {
+                ctx.beginPath();
+                ctx.moveTo(8 + i*15, -120);
+                ctx.lineTo(2 + i*15, -40);
+                ctx.stroke();
+            }
+            // smaller front sail
+            ctx.fillStyle = '#f0e8d8';
+            ctx.beginPath();
+            ctx.moveTo(-3, -130);
+            ctx.lineTo(-50, -55);
+            ctx.lineTo(-3, -30);
+            ctx.closePath();
+            ctx.fill();
+            // flag
+            ctx.fillStyle = '#a83c2a';
+            ctx.beginPath();
+            ctx.moveTo(0, -132);
+            ctx.lineTo(20, -125);
+            ctx.lineTo(0, -118);
+            ctx.closePath();
+            ctx.fill();
+            // porthole
+            ctx.fillStyle = '#3a2010';
+            ctx.beginPath();
+            ctx.arc(-W*0.15, 12, 8, 0, Math.PI*2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(W*0.15, 12, 8, 0, Math.PI*2);
+            ctx.fill();
+            ctx.restore();
+        },
+        xray(ctx, W, H) {
+            ctx.fillStyle = '#101a26';
+            ctx.fillRect(0, 0, W, H);
+            ctx.save();
+            ctx.translate(W/2, H*0.62);
+            // hull outline (faint - wood)
+            ctx.strokeStyle = 'rgba(190,210,220,0.20)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(-W*0.30, -10);
+            ctx.lineTo(W*0.30, -10);
+            ctx.lineTo(W*0.22, 50);
+            ctx.lineTo(-W*0.22, 50);
+            ctx.closePath();
+            ctx.stroke();
+            // mast (very faint)
+            ctx.strokeStyle = 'rgba(190,210,220,0.18)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, -130);
+            ctx.lineTo(0, -10);
+            ctx.stroke();
+            // sail outlines (cloth - barely visible)
+            ctx.strokeStyle = 'rgba(180,200,210,0.10)';
+            ctx.beginPath();
+            ctx.moveTo(0, -130);
+            ctx.lineTo(60, -100);
+            ctx.lineTo(50, -50);
+            ctx.lineTo(0, -30);
+            ctx.closePath();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-3, -130);
+            ctx.lineTo(-50, -55);
+            ctx.lineTo(-3, -30);
+            ctx.closePath();
+            ctx.stroke();
+            // SHOCK: lead sinker hidden in keel (solid black)
+            ctx.fillStyle = 'rgba(8,12,16,1.0)';
+            ctx.beginPath();
+            ctx.moveTo(-W*0.20, 32);
+            ctx.lineTo(W*0.20, 32);
+            ctx.lineTo(W*0.18, 50);
+            ctx.lineTo(-W*0.18, 50);
+            ctx.closePath();
+            ctx.fill();
+            // small "Pb" label on it
+            ctx.fillStyle = 'rgba(80,100,120,0.7)';
+            ctx.font = 'italic 14px Georgia';
+            ctx.textAlign = 'center';
+            ctx.fillText('Pb', 0, 46);
+            // metal porthole rims (medium dense)
+            ctx.fillStyle = 'rgba(35,48,60,0.92)';
+            ctx.beginPath();
+            ctx.arc(-W*0.15, 12, 9, 0, Math.PI*2);
+            ctx.arc(W*0.15, 12, 9, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = '#101a26';
+            ctx.beginPath();
+            ctx.arc(-W*0.15, 12, 6, 0, Math.PI*2);
+            ctx.arc(W*0.15, 12, 6, 0, Math.PI*2);
+            ctx.fill();
+            ctx.restore();
+        }
+    },
+
+    // 5. PADLOCK
+    {
+        nameKey: 'sn5',
+        factT: 'ft5t', factB: 'ft5b',
+        bg: '#0a141d',
+        visible(ctx, W, H) {
+            ctx.fillStyle = '#1a2530';
+            ctx.fillRect(0, H*0.80, W, H*0.20);
+            ctx.fillStyle = 'rgba(0,0,0,0.5)';
+            ctx.beginPath();
+            ctx.ellipse(W/2, H*0.80, W*0.18, 8, 0, 0, Math.PI*2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(W/2, H*0.55);
+            // shackle
+            ctx.strokeStyle = '#9aa0a8';
+            ctx.lineWidth = 18;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(0, -50, 50, Math.PI, Math.PI*2);
+            ctx.stroke();
+            // shackle highlights
+            ctx.strokeStyle = '#cdd5dc';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(0, -50, 56, Math.PI*1.1, Math.PI*1.4);
+            ctx.stroke();
+
+            // body
+            const bgrad = ctx.createLinearGradient(-70, -30, 70, 80);
+            bgrad.addColorStop(0, '#7a8088');
+            bgrad.addColorStop(0.5, '#4a5058');
+            bgrad.addColorStop(1, '#2a3038');
+            ctx.fillStyle = bgrad;
+            roundedRect(ctx, -70, -30, 140, 110, 12);
+            ctx.fill();
+            // body bevel
+            ctx.strokeStyle = '#1a1f24';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            roundedRect(ctx, -70, -30, 140, 110, 12);
+            ctx.stroke();
+            // keyhole
+            ctx.fillStyle = '#0a0c10';
+            ctx.beginPath();
+            ctx.arc(0, 30, 9, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillRect(-3, 30, 6, 22);
+            // brand
+            ctx.fillStyle = '#cdd5dc';
+            ctx.font = 'italic 9px Georgia';
+            ctx.textAlign = 'center';
+            ctx.fillText('SECURITAS', 0, -10);
+            ctx.restore();
+        },
+        xray(ctx, W, H) {
+            ctx.fillStyle = '#101a26';
+            ctx.fillRect(0, 0, W, H);
+            ctx.save();
+            ctx.translate(W/2, H*0.55);
+            // shackle: dense steel
+            ctx.strokeStyle = 'rgba(15,22,30,0.94)';
+            ctx.lineWidth = 18;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(0, -50, 50, Math.PI, Math.PI*2);
+            ctx.stroke();
+            // body outline (dense)
+            ctx.fillStyle = 'rgba(35,48,60,0.85)';
+            roundedRect(ctx, -70, -30, 140, 110, 12);
+            ctx.fill();
+            // INTERIOR — show tumblers!
+            // springs above pins
+            ctx.strokeStyle = 'rgba(180,200,210,0.55)';
+            ctx.lineWidth = 1.2;
+            const pinX = [-30, -10, 10, 30];
+            for (const px of pinX) {
+                // spring (zigzag)
+                ctx.beginPath();
+                let y = -22;
+                for (let i = 0; i < 6; i++) {
+                    ctx.moveTo(px - 4, y);
+                    ctx.lineTo(px + 4, y + 3);
+                    y += 3;
+                }
+                ctx.stroke();
+                // upper pin (driver)
+                ctx.fillStyle = 'rgba(20,30,40,0.95)';
+                roundedRect(ctx, px-3, 0, 6, 12, 1);
+                ctx.fill();
+                // lower pin (key pin) — shorter
+                roundedRect(ctx, px-3, 14, 6, 8 + ((px+30)/12 % 6), 1);
+                ctx.fill();
+            }
+            // cylinder (round)
+            ctx.strokeStyle = 'rgba(180,200,210,0.4)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(0, 30, 30, 0, Math.PI*2);
+            ctx.stroke();
+            // keyway slot
+            ctx.fillStyle = '#101a26';
+            ctx.beginPath();
+            ctx.arc(0, 30, 8, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillRect(-3, 30, 6, 22);
+            // hidden tiny key (extra delight)
+            ctx.save();
+            ctx.translate(-50, 60);
+            ctx.rotate(0.4);
+            ctx.fillStyle = 'rgba(22,32,42,0.95)';
+            ctx.beginPath();
+            ctx.arc(0, -10, 5, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = '#101a26';
+            ctx.beginPath();
+            ctx.arc(0, -10, 2, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(22,32,42,0.95)';
+            ctx.fillRect(-1, -5, 2, 18);
+            ctx.fillRect(-1, 11, 4, 2);
+            ctx.fillRect(-1, 7, 3, 2);
+            ctx.restore();
+            // bolt that locks the shackle
+            ctx.fillStyle = 'rgba(20,30,40,0.95)';
+            roundedRect(ctx, -45, -35, 10, 30, 2);
+            ctx.fill();
+            ctx.restore();
+        }
+    },
+
+    // 6. ANNA'S HAND
+    {
+        nameKey: 'sn6',
+        factT: 'ft6t', factB: 'ft6b',
+        finalScene: true,
+        bg: '#efeae0',
+        visible(ctx, W, H) {
+            // 1895 photographic plate look (cream/sepia)
+            const grad = ctx.createRadialGradient(W/2, H/2, 50, W/2, H/2, W*0.7);
+            grad.addColorStop(0, '#f8f1de');
+            grad.addColorStop(1, '#c8b890');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+            // photo border
+            ctx.fillStyle = '#3a2a18';
+            ctx.fillRect(0, 0, W, 16);
+            ctx.fillRect(0, H-16, W, 16);
+            ctx.fillRect(0, 0, 16, H);
+            ctx.fillRect(W-16, 0, 16, H);
+            // film grain
+            for (let i = 0; i < 600; i++) {
+                ctx.fillStyle = `rgba(60,40,20,${Math.random()*0.06})`;
+                ctx.fillRect(Math.random()*W, Math.random()*H, 1, 1);
+            }
+            // hand silhouette (skin, not visible to x-ray but visible to eye)
+            // we render the hand in skin/cloth color so the player sees a hand
+            drawHandSkin(ctx, W, H);
+            // soft focus / vignette
+            const vign = ctx.createRadialGradient(W/2, H/2, W*0.3, W/2, H/2, W*0.7);
+            vign.addColorStop(0, 'rgba(0,0,0,0)');
+            vign.addColorStop(1, 'rgba(60,30,10,0.45)');
+            ctx.fillStyle = vign;
+            ctx.fillRect(0, 0, W, H);
+            // caption
+            ctx.fillStyle = '#3a2a18';
+            ctx.font = 'italic 12px Georgia';
+            ctx.textAlign = 'center';
+            ctx.fillText('Frau Röntgen — 22. XII. 1895', W/2, H - 28);
+        },
+        xray(ctx, W, H) {
+            // X-ray plate: dark with bright bones (the real 1895 plate look)
+            ctx.fillStyle = '#0e0a06';
+            ctx.fillRect(0, 0, W, H);
+            // photo border (sepia)
+            ctx.fillStyle = '#3a2a18';
+            ctx.fillRect(0, 0, W, 16);
+            ctx.fillRect(0, H-16, W, 16);
+            ctx.fillRect(0, 0, 16, H);
+            ctx.fillRect(W-16, 0, 16, H);
+            // soft tissue (very faint outline)
+            ctx.globalAlpha = 0.30;
+            drawHandTissue(ctx, W, H);
+            ctx.globalAlpha = 1.0;
+            // BONES — bright cream/white
+            drawHandBones(ctx, W, H);
+            // RING
+            ctx.save();
+            ctx.translate(W*0.40, H*0.62);
+            ctx.fillStyle = 'rgba(8,8,8,1)';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 18, 10, -0.2, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = '#0e0a06';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 11, 5, -0.2, 0, Math.PI*2);
+            ctx.fill();
+            ctx.restore();
+            // film grain
+            for (let i = 0; i < 800; i++) {
+                ctx.fillStyle = `rgba(220,210,180,${Math.random()*0.05})`;
+                ctx.fillRect(Math.random()*W, Math.random()*H, 1, 1);
+            }
+            // caption
+            ctx.fillStyle = '#9a8868';
+            ctx.font = 'italic 12px Georgia';
+            ctx.textAlign = 'center';
+            ctx.fillText('Frau Röntgen — 22. XII. 1895', W/2, H - 28);
+        }
+    }
+];
+
+// ─── reusable hand drawing ───
+function drawHandSkin(ctx, W, H) {
+    // Single layered hand silhouette — palm + 5 fingers
+    ctx.save();
+    ctx.translate(W*0.50, H*0.58);
+    ctx.fillStyle = '#e8b89a';
+    // palm
+    ctx.beginPath();
+    ctx.ellipse(0, 30, 80, 70, 0, 0, Math.PI*2);
+    ctx.fill();
+    // wrist
+    ctx.beginPath();
+    ctx.moveTo(-50, 90);
+    ctx.lineTo(-60, 200);
+    ctx.lineTo(60, 200);
+    ctx.lineTo(50, 90);
+    ctx.closePath();
+    ctx.fill();
+    // fingers
+    const fingers = [
+        // [x_base, y_base, length, angle, width_top, width_base]
+        [-65, -10, 100, -0.9, 13, 18],   // pinky
+        [-30, -40, 130, -0.20, 14, 19],  // ring
+        [  5, -50, 145, 0.05, 15, 20],   // middle
+        [ 40, -40, 130, 0.25, 14, 19],   // index
+        [ 65, 10, 95, 0.85, 16, 22]      // thumb
+    ];
+    for (const [bx, by, ln, ang, wt, wb] of fingers) {
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(ang);
+        // finger body
+        ctx.beginPath();
+        ctx.moveTo(-wb, 0);
+        ctx.lineTo(-wt, -ln);
+        ctx.bezierCurveTo(-wt, -ln-wt, wt, -ln-wt, wt, -ln);
+        ctx.lineTo(wb, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+    // shading
+    ctx.fillStyle = 'rgba(150,90,60,0.18)';
+    ctx.beginPath();
+    ctx.ellipse(0, 50, 60, 40, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+}
+
+function drawHandTissue(ctx, W, H) {
+    // outline of hand, very faint, for x-ray
+    ctx.save();
+    ctx.translate(W*0.50, H*0.58);
+    ctx.fillStyle = 'rgba(180,160,130,0.4)';
+    ctx.beginPath();
+    ctx.ellipse(0, 30, 80, 70, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-50, 90);
+    ctx.lineTo(-60, 200);
+    ctx.lineTo(60, 200);
+    ctx.lineTo(50, 90);
+    ctx.closePath();
+    ctx.fill();
+    const fingers = [
+        [-65, -10, 100, -0.9, 13, 18],
+        [-30, -40, 130, -0.20, 14, 19],
+        [  5, -50, 145, 0.05, 15, 20],
+        [ 40, -40, 130, 0.25, 14, 19],
+        [ 65, 10, 95, 0.85, 16, 22]
+    ];
+    for (const [bx, by, ln, ang, wt, wb] of fingers) {
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(-wb, 0);
+        ctx.lineTo(-wt, -ln);
+        ctx.bezierCurveTo(-wt, -ln-wt, wt, -ln-wt, wt, -ln);
+        ctx.lineTo(wb, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+    ctx.restore();
+}
+
+function drawHandBones(ctx, W, H) {
+    ctx.save();
+    ctx.translate(W*0.50, H*0.58);
+
+    const bone = '#f0e8c8';
+    const boneLine = '#9a8050';
+
+    // wrist bones (carpals) — 8 small rounded shapes
+    ctx.fillStyle = bone;
+    ctx.strokeStyle = boneLine;
+    ctx.lineWidth = 1.2;
+    const carpals = [
+        [-30, 80, 14, 12],
+        [-10, 78, 16, 11],
+        [12, 80, 14, 12],
+        [30, 84, 13, 11],
+        [-20, 95, 16, 13],
+        [5, 96, 17, 13],
+        [25, 100, 14, 12],
+        [-35, 100, 14, 11],
+    ];
+    for (const [x, y, rx, ry] of carpals) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, Math.random()*0.4, 0, Math.PI*2);
+        ctx.fill();
+        ctx.stroke();
+    }
+    // forearm bones (radius/ulna)
+    ctx.beginPath();
+    roundedRect(ctx, -40, 110, 18, 90, 6);
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    roundedRect(ctx, 22, 110, 18, 90, 6);
+    ctx.fill(); ctx.stroke();
+
+    // metacarpals (5)
+    const meta = [
+        [-58, 50, -1.0, 60],
+        [-25, 30, -0.20, 80],
+        [  5, 22, 0.04, 88],
+        [ 35, 30, 0.22, 80],
+        [ 50, 50, 0.65, 60]
+    ];
+    for (const [x, y, ang, len] of meta) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        roundedRect(ctx, -7, 0, 14, len, 5);
+        ctx.fill(); ctx.stroke();
+        // joint nubs
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI*2);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, len, 8, 0, Math.PI*2);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+    }
+
+    // phalanges (3 per finger; 2 for thumb)
+    const phal = [
+        // [bx, by, ang, count, lengths]
+        [-65, -10, -0.9,  [22, 22, 18]],   // pinky
+        [-30, -40, -0.20, [30, 28, 22]],  // ring
+        [  5, -50, 0.05,  [34, 30, 24]],  // middle
+        [ 40, -40, 0.25,  [30, 28, 22]],  // index
+        [ 65, 10, 0.85,   [30, 26]]       // thumb (2 phalanges)
+    ];
+    for (const [bx, by, ang, lengths] of phal) {
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(ang);
+        let yOff = 0;
+        for (let i = 0; i < lengths.length; i++) {
+            const len = lengths[i];
+            // joint
+            ctx.beginPath();
+            ctx.arc(0, yOff, 7, 0, Math.PI*2);
+            ctx.fill(); ctx.stroke();
+            // bone
+            ctx.beginPath();
+            roundedRect(ctx, -5.5, yOff - len, 11, len, 3);
+            ctx.fill(); ctx.stroke();
+            yOff -= len + 2;
+        }
+        // tip
+        ctx.beginPath();
+        ctx.ellipse(0, yOff - 6, 6, 9, 0, 0, Math.PI*2);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+    }
+
+    ctx.restore();
+}
+
+function roundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x+r, y);
+    ctx.lineTo(x+w-r, y);
+    ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+    ctx.lineTo(x+w, y+h-r);
+    ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+    ctx.lineTo(x+r, y+h);
+    ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+    ctx.lineTo(x, y+r);
+    ctx.quadraticCurveTo(x, y, x+r, y);
+    ctx.closePath();
+}
+
+// ─────────────────── runtime ───────────────────
+const sceneCanvas = document.getElementById('scene');
+const ctx = sceneCanvas.getContext('2d');
+const stage = document.getElementById('stage');
+const progressFill = document.getElementById('progress-fill');
+const hintEl = document.getElementById('hint');
+
+const titleEl = document.getElementById('title');
+const startBtn = document.getElementById('start-btn');
+const introModal = document.getElementById('intro-modal');
+const introNext = document.getElementById('intro-next');
+const factModal = document.getElementById('fact-modal');
+const factNext = document.getElementById('fact-next');
+const factTitle = document.getElementById('fact-title');
+const factBody = document.getElementById('fact-body');
+const endModal = document.getElementById('end-modal');
+const endReplay = document.getElementById('end-replay');
+
+let W = 600, H = 600;
+let visibleLayer = document.createElement('canvas');
+let xrayLayer = document.createElement('canvas');
+let revealMask = document.createElement('canvas');
+visibleLayer.width = xrayLayer.width = revealMask.width = W;
+visibleLayer.height = xrayLayer.height = revealMask.height = H;
+const visCtx = visibleLayer.getContext('2d');
+const xrayCtx = xrayLayer.getContext('2d');
+const maskCtx = revealMask.getContext('2d');
+
+let current = -1;
+let pointer = { x: -999, y: -999, active: false };
+let coverage = 0;          // 0..1 reveal proportion (sampled mask)
+let coverageTotal = 0;     // raw sum of mask alpha
+let canAdvance = false;
+let mounted = false;
+let hintHidden = false;
+let scanRadius = 70;       // px on backing canvas
+
+// resize canvas to display size for crisp rendering
+function resizeCanvas() {
+    const rect = stage.getBoundingClientRect();
+    const cssSize = Math.max(60, Math.min(rect.width, rect.height) - 18);
+    sceneCanvas.style.width = cssSize + 'px';
+    sceneCanvas.style.height = cssSize + 'px';
+    // keep backing buffer fixed at 600 for consistent scene drawing
+    sceneCanvas.width = W;
+    sceneCanvas.height = H;
+}
+
+function loadScene(idx) {
+    current = idx;
+    const sc = SCENES[idx];
+    if (sc.finalScene) stage.classList.add('final');
+    else stage.classList.remove('final');
+
+    // visible layer
+    visCtx.clearRect(0, 0, W, H);
+    visCtx.fillStyle = sc.bg || '#08111a';
+    visCtx.fillRect(0, 0, W, H);
+    sc.visible(visCtx, W, H);
+
+    // xray layer
+    xrayCtx.clearRect(0, 0, W, H);
+    sc.xray(xrayCtx, W, H);
+
+    // reset reveal mask
+    maskCtx.clearRect(0, 0, W, H);
+    coverage = 0;
+    coverageTotal = 0;
+    canAdvance = false;
+    pointer.active = false;
+    pointer.x = -999; pointer.y = -999;
+
+    // tap-to-advance hint reset
+    hintHidden = false;
+    hintEl.textContent = I18N[lang].hintScan;
+    hintEl.classList.remove('hidden');
+
+    progressFill.style.width = '0%';
+    updateHud();
+    updateSceneTitle();
+    draw();
+}
+
+function updateHud() {
+    const dl = document.querySelector('.hud .date');
+    if (dl) dl.textContent = I18N[lang].dateLine;
+}
+
+function updateSceneTitle() {
+    const titleBox = document.querySelector('.scene-title');
+    const numEl = document.querySelector('.scene-title .num');
+    const nameEl = document.querySelector('.scene-title .name');
+    if (current < 0 || current >= SCENES.length) {
+        titleBox.classList.remove('shown');
+        return;
+    }
+    numEl.textContent = I18N[lang].sceneNum.replace('{n}', String(current + 1));
+    const sc = SCENES[current];
+    nameEl.textContent = '— ' + I18N[lang][sc.nameKey] + ' —';
+    titleBox.classList.add('shown');
+}
+
+// ─── pointer ↔ canvas ───
+function pointerPos(e) {
+    const rect = sceneCanvas.getBoundingClientRect();
+    let cx, cy;
+    if (e.touches && e.touches.length) {
+        cx = e.touches[0].clientX; cy = e.touches[0].clientY;
+    } else {
+        cx = e.clientX; cy = e.clientY;
+    }
+    const x = (cx - rect.left) / rect.width * W;
+    const y = (cy - rect.top) / rect.height * H;
+    return { x, y };
+}
+function onDown(e) {
+    e.preventDefault();
+    const p = pointerPos(e);
+    pointer.x = p.x; pointer.y = p.y; pointer.active = true;
+    if (!hintHidden) {
+        hintEl.classList.add('hidden');
+        hintHidden = true;
+    }
+    paintReveal(p.x, p.y);
+}
+function onMove(e) {
+    e.preventDefault();
+    const p = pointerPos(e);
+    pointer.x = p.x; pointer.y = p.y;
+    if (pointer.active) paintReveal(p.x, p.y);
+}
+function onUp() {
+    pointer.active = false;
+    if (canAdvance) {
+        // tap to advance shown via hint update
+    }
+}
+function onTap(e) {
+    if (canAdvance && !pointer.active) {
+        // single click also paints — handled by down — so use second tap?
+        // Actually, advancing happens via clicking the canvas after canAdvance is true and pointer not held.
+        e.preventDefault();
+        advance();
+    }
+}
+
+sceneCanvas.addEventListener('mousedown', onDown);
+sceneCanvas.addEventListener('mousemove', onMove);
+sceneCanvas.addEventListener('mouseup', onUp);
+sceneCanvas.addEventListener('mouseleave', onUp);
+sceneCanvas.addEventListener('touchstart', onDown, { passive: false });
+sceneCanvas.addEventListener('touchmove', onMove, { passive: false });
+sceneCanvas.addEventListener('touchend', onUp, { passive: false });
+sceneCanvas.addEventListener('touchcancel', onUp, { passive: false });
+
+// click to advance after threshold
+sceneCanvas.addEventListener('click', (e) => {
+    if (canAdvance) {
+        e.preventDefault();
+        advance();
+    }
+});
+
+function paintReveal(x, y) {
+    // crisp brush: opaque core, soft edge — 'lighter' lets passes saturate to 1
+    const r = scanRadius;
+    maskCtx.save();
+    maskCtx.globalCompositeOperation = 'lighter';
+    const grd = maskCtx.createRadialGradient(x, y, 0, x, y, r);
+    grd.addColorStop(0, 'rgba(255,255,255,1.0)');
+    grd.addColorStop(0.62, 'rgba(255,255,255,0.95)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    maskCtx.fillStyle = grd;
+    maskCtx.beginPath();
+    maskCtx.arc(x, y, r, 0, Math.PI*2);
+    maskCtx.fill();
+    maskCtx.restore();
+    coverageTotal += Math.PI * r * r * 0.35;
+    coverage = Math.min(1, coverageTotal / (W * H * 0.42));
+    progressFill.style.width = (coverage*100) + '%';
+    if (coverage > 0.55 && !canAdvance) {
+        canAdvance = true;
+        hintEl.textContent = I18N[lang].hintNext;
+        hintEl.classList.remove('hidden');
+    }
+}
+
+// ─── render ───
+function draw() {
+    // base visible
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(visibleLayer, 0, 0);
+
+    // composite x-ray inside revealed mask
+    // scratch canvas for xray * mask
+    if (!draw._scratch) {
+        draw._scratch = document.createElement('canvas');
+        draw._scratch.width = W; draw._scratch.height = H;
+    }
+    const sctx = draw._scratch.getContext('2d');
+    sctx.clearRect(0, 0, W, H);
+    sctx.drawImage(xrayLayer, 0, 0);
+    sctx.globalCompositeOperation = 'destination-in';
+    sctx.drawImage(revealMask, 0, 0);
+    sctx.globalCompositeOperation = 'source-over';
+
+    ctx.drawImage(draw._scratch, 0, 0);
+
+    // scanner cursor
+    if (pointer.x > -100) {
+        // outer glow
+        const isFinal = SCENES[current]?.finalScene;
+        ctx.save();
+        const r = scanRadius;
+        const grd = ctx.createRadialGradient(pointer.x, pointer.y, r*0.5, pointer.x, pointer.y, r*1.4);
+        if (isFinal) {
+            grd.addColorStop(0, 'rgba(120,80,30,0)');
+            grd.addColorStop(0.6, 'rgba(120,80,30,0.18)');
+            grd.addColorStop(1, 'rgba(120,80,30,0)');
+        } else {
+            grd.addColorStop(0, 'rgba(120,255,220,0)');
+            grd.addColorStop(0.6, 'rgba(120,255,220,0.22)');
+            grd.addColorStop(1, 'rgba(120,255,220,0)');
+        }
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, r*1.4, 0, Math.PI*2);
+        ctx.fill();
+        // ring
+        ctx.strokeStyle = isFinal ? 'rgba(80,50,15,0.6)' : 'rgba(160,255,230,0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pointer.x, pointer.y, r, 0, Math.PI*2);
+        ctx.stroke();
+        // crosshair
+        ctx.strokeStyle = isFinal ? 'rgba(80,50,15,0.7)' : 'rgba(160,255,230,0.9)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pointer.x - 8, pointer.y);
+        ctx.lineTo(pointer.x + 8, pointer.y);
+        ctx.moveTo(pointer.x, pointer.y - 8);
+        ctx.lineTo(pointer.x, pointer.y + 8);
+        ctx.stroke();
+        ctx.restore();
+    }
+    requestAnimationFrame(draw);
+}
+
+// ─── flow ───
+function advance() {
+    // show fact modal
+    const sc = SCENES[current];
+    factTitle.textContent = I18N[lang][sc.factT];
+    factBody.textContent = I18N[lang][sc.factB];
+    factModal.classList.add('visible');
+}
+
+factNext.addEventListener('click', () => {
+    factModal.classList.remove('visible');
+    if (current + 1 >= SCENES.length) {
+        // end
+        setTimeout(() => endModal.classList.add('visible'), 240);
+    } else {
+        setTimeout(() => loadScene(current + 1), 240);
+    }
+});
+
+endReplay.addEventListener('click', () => {
+    endModal.classList.remove('visible');
+    setTimeout(() => loadScene(0), 240);
+});
+
+startBtn.addEventListener('click', () => {
+    titleEl.classList.add('gone');
+    setTimeout(() => {
+        introModal.classList.add('visible');
+    }, 250);
+});
+
+introNext.addEventListener('click', () => {
+    introModal.classList.remove('visible');
+    setTimeout(() => {
+        if (!mounted) {
+            mounted = true;
+            resizeCanvas();
+            loadScene(0);
+        } else {
+            loadScene(0);
+        }
+    }, 250);
+});
+
+// ─── init ───
+applyLang();
+window.addEventListener('resize', () => {
+    resizeCanvas();
+});
+resizeCanvas();
+// preview blank canvas before start
+ctx.fillStyle = '#08111a';
+ctx.fillRect(0, 0, W, H);
+ctx.fillStyle = '#1f4a48';
+ctx.font = 'italic 14px Georgia';
+ctx.textAlign = 'center';
+ctx.fillText('— Würzburg, November 1895 —', W/2, H/2);
+</script>
+</body>
+</html>

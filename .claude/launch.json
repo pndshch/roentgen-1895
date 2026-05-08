@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "roentgen-1895",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8895", "--directory", "/tmp/roentgen-1895"],
+      "port": 8895
+    }
+  ]
+}
